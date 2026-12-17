@@ -13,12 +13,10 @@ No real API key is used. If a patch is missed the test fails loudly.
 from pathlib import Path
 
 import pandas as pd
-import pytest
 
 import census_loader.utils as utils
-from census_loader.utils import Config, DATASET_DISPATCH, _load_census_bureau
 from census_loader import load as load_module
-
+from census_loader.utils import DATASET_DISPATCH, Config, _load_census_bureau
 
 # ── Shared fake shapes ────────────────────────────────────────────────────────
 
@@ -51,7 +49,9 @@ def _make_fake_census_class(key_check=None):
 
         def __init__(self, key):
             if key_check is not None:
-                assert key == key_check, f"Census() got key={key!r}, expected {key_check!r}"
+                assert key == key_check, (
+                    f"Census() got key={key!r}, expected {key_check!r}"
+                )
             FakeCensus.constructed_with.append(key)
             # Provide stub dataset attrs used by DATASET_DISPATCH lambdas
             self.acs5 = _FakeClient("acs5")
@@ -81,6 +81,7 @@ class _FakeClient:
 
 # ── 1. API-key guard ─────────────────────────────────────────────────────────
 
+
 def test_missing_api_key_returns_none_and_names_variable(monkeypatch, capsys):
     """With CENSUS_API_KEY absent and load_dotenv a no-op, returns None."""
     monkeypatch.delenv("CENSUS_API_KEY", raising=False)
@@ -96,6 +97,7 @@ def test_missing_api_key_returns_none_and_names_variable(monkeypatch, capsys):
 
 # ── 2. Explicit key on Config is preferred over environment ──────────────────
 
+
 def test_explicit_api_key_takes_precedence(monkeypatch, capsys):
     """Config.api_key is used even when CENSUS_API_KEY env is not set."""
     monkeypatch.delenv("CENSUS_API_KEY", raising=False)
@@ -104,7 +106,11 @@ def test_explicit_api_key_takes_precedence(monkeypatch, capsys):
 
     FakeCensus = _make_fake_census_class(key_check="explicit-key")
     monkeypatch.setattr(utils, "Census", FakeCensus)
-    monkeypatch.setattr(utils, "_pull_wrapped", lambda *a: pd.DataFrame({"NAME": ["MA"], "state": ["25"]}))
+    monkeypatch.setattr(
+        utils,
+        "_pull_wrapped",
+        lambda *a: pd.DataFrame({"NAME": ["MA"], "state": ["25"]}),
+    )
     monkeypatch.setattr(utils, "_fetch_group_labels", lambda *a: {})
     monkeypatch.setattr(utils, "_fetch_var_labels", lambda *a: {})
 
@@ -118,6 +124,7 @@ def test_explicit_api_key_takes_precedence(monkeypatch, capsys):
 
 # ── 3. Successful pull of two series returns a dict keyed by friendly names ──
 
+
 def test_successful_pull_returns_frames_keyed_by_friendly_name(monkeypatch):
     monkeypatch.delenv("CENSUS_API_KEY", raising=False)
     monkeypatch.setattr(utils, "load_dotenv", lambda: None)
@@ -130,7 +137,9 @@ def test_successful_pull_returns_frames_keyed_by_friendly_name(monkeypatch):
 
     def fake_wrapped(client_attr, var_list, group_name, geo, year):
         wrapped_calls.append((var_list, group_name))
-        return pd.DataFrame({"NAME": ["Massachusetts"], "B01001_001E": ["7000000"], "state": ["25"]})
+        return pd.DataFrame(
+            {"NAME": ["Massachusetts"], "B01001_001E": ["7000000"], "state": ["25"]}
+        )
 
     monkeypatch.setattr(utils, "_pull_wrapped", fake_wrapped)
     monkeypatch.setattr(utils, "_fetch_group_labels", lambda *a: {})
@@ -152,6 +161,7 @@ def test_successful_pull_returns_frames_keyed_by_friendly_name(monkeypatch):
 
 # ── 4. One failing series does not abort the rest ────────────────────────────
 
+
 def test_one_failing_series_does_not_abort_others(monkeypatch, capsys):
     monkeypatch.delenv("CENSUS_API_KEY", raising=False)
     monkeypatch.setattr(utils, "load_dotenv", lambda: None)
@@ -170,7 +180,7 @@ def test_one_failing_series_does_not_abort_others(monkeypatch, capsys):
 
     series = {
         "GOOD_SER": ("Good Series", "acs5", ("GOOD",)),
-        "BAD_SER":  ("Bad Series",  "acs5", ("FAIL",)),
+        "BAD_SER": ("Bad Series", "acs5", ("FAIL",)),
     }
     cfg = Config("out.pkl", Path("."), series=series, api_key="test-key")
     result = _load_census_bureau(cfg)
@@ -185,6 +195,7 @@ def test_one_failing_series_does_not_abort_others(monkeypatch, capsys):
 
 # ── 5. Rate-limit delay is called once per series ────────────────────────────
 
+
 def test_rate_limit_sleep_called_once_per_series(monkeypatch):
     monkeypatch.delenv("CENSUS_API_KEY", raising=False)
     monkeypatch.setattr(utils, "load_dotenv", lambda: None)
@@ -193,7 +204,11 @@ def test_rate_limit_sleep_called_once_per_series(monkeypatch):
     monkeypatch.setattr(utils.time, "sleep", lambda t: sleep_calls.append(t))
 
     monkeypatch.setattr(utils, "Census", _make_fake_census_class())
-    monkeypatch.setattr(utils, "_pull_wrapped", lambda *a: pd.DataFrame({"NAME": ["MA"], "X": ["1"], "state": ["25"]}))
+    monkeypatch.setattr(
+        utils,
+        "_pull_wrapped",
+        lambda *a: pd.DataFrame({"NAME": ["MA"], "X": ["1"], "state": ["25"]}),
+    )
     monkeypatch.setattr(utils, "_fetch_group_labels", lambda *a: {})
     monkeypatch.setattr(utils, "_fetch_var_labels", lambda *a: {})
 
@@ -209,6 +224,7 @@ def test_rate_limit_sleep_called_once_per_series(monkeypatch):
 
 
 # ── 5b. Sleep is called even when a series fails ────────────────────────────
+
 
 def test_rate_limit_sleep_called_on_failure_too(monkeypatch):
     monkeypatch.delenv("CENSUS_API_KEY", raising=False)
@@ -236,6 +252,7 @@ def test_rate_limit_sleep_called_on_failure_too(monkeypatch):
 
 
 # ── 6. Group pull vs variable-list pull take different paths ─────────────────
+
 
 def test_group_pull_passes_group_name_in_request(monkeypatch):
     """When variables is 'group(BXXXXX)', the group path is taken."""
@@ -274,7 +291,9 @@ def test_variable_list_pull_passes_var_list_in_request(monkeypatch):
 
     def fake_wrapped(client_attr, var_list, group_name, geo, year):
         wrapped_calls.append({"var_list": var_list, "group_name": group_name})
-        return pd.DataFrame({"NAME": ["MA"], "B01001_001E": ["7000000"], "state": ["25"]})
+        return pd.DataFrame(
+            {"NAME": ["MA"], "B01001_001E": ["7000000"], "state": ["25"]}
+        )
 
     monkeypatch.setattr(utils, "_pull_wrapped", fake_wrapped)
     monkeypatch.setattr(utils, "_fetch_group_labels", lambda *a: {})
@@ -291,6 +310,7 @@ def test_variable_list_pull_passes_var_list_in_request(monkeypatch):
 
 
 # ── 7. Dispatch routes to wrapped client vs raw endpoint ─────────────────────
+
 
 def test_dispatch_wrapped_and_raw_take_different_paths(monkeypatch):
     """
@@ -326,8 +346,8 @@ def test_dispatch_wrapped_and_raw_take_different_paths(monkeypatch):
     monkeypatch.setattr(utils, "_fetch_var_labels", lambda *a: {})
 
     series = {
-        "ACS_SER": ("ACS Series",  "acs5", ("B01001_001E",)),
-        "PEP_SER": ("PEP Series",  "pep",  ("POP",)),
+        "ACS_SER": ("ACS Series", "acs5", ("B01001_001E",)),
+        "PEP_SER": ("PEP Series", "pep", ("POP",)),
     }
     cfg = Config("out.pkl", Path("."), series=series, api_key="test-key")
     result = _load_census_bureau(cfg)
@@ -343,6 +363,7 @@ def test_dispatch_wrapped_and_raw_take_different_paths(monkeypatch):
 
 # ── 8. pull_census end-to-end with tmp_path ──────────────────────────────────
 
+
 def test_pull_census_end_to_end_writes_pickle(monkeypatch, tmp_path):
     """
     pull_census() should return the frames dict AND write a .pkl into
@@ -354,7 +375,9 @@ def test_pull_census_end_to_end_writes_pickle(monkeypatch, tmp_path):
     monkeypatch.setattr(utils, "Census", _make_fake_census_class())
 
     def fake_wrapped(client_attr, var_list, group_name, geo, year):
-        return pd.DataFrame({"NAME": ["MA"], "B01001_001E": ["7000000"], "state": ["25"]})
+        return pd.DataFrame(
+            {"NAME": ["MA"], "B01001_001E": ["7000000"], "state": ["25"]}
+        )
 
     monkeypatch.setattr(utils, "_pull_wrapped", fake_wrapped)
     monkeypatch.setattr(utils, "_fetch_group_labels", lambda *a: {})
@@ -378,6 +401,7 @@ def test_pull_census_end_to_end_writes_pickle(monkeypatch, tmp_path):
     assert pkl_file.exists(), "pull_census must write a .pkl into OUTPUT_PATH"
 
     import pickle
+
     with open(pkl_file, "rb") as f:
         loaded = pickle.load(f)
     assert "Total Population" in loaded

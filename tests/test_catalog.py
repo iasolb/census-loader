@@ -19,7 +19,7 @@ def test_catalog_integrity():
     for category, series in CATEGORIES.items():
         category_keys.update(series)
         assert category in SUBCATEGORIES
-        for subcategory, subseries in SUBCATEGORIES[category].items():
+        for subcategory, subseries in SUBCATEGORIES[category].items():  # noqa: B007
             assert set(subseries).issubset(series)
     assert category_keys == set(ALL_SERIES)
 
@@ -44,7 +44,9 @@ def test_resolve_series_none_and_dict_passthrough():
 
 
 def test_resolve_one_is_case_insensitive():
-    assert _resolve_one("median_hh_income") == {"MEDIAN_HH_INCOME": ALL_SERIES["MEDIAN_HH_INCOME"]}
+    assert _resolve_one("median_hh_income") == {
+        "MEDIAN_HH_INCOME": ALL_SERIES["MEDIAN_HH_INCOME"]
+    }
 
 
 def test_unknown_series_has_actionable_error():

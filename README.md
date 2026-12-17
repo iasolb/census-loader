@@ -36,14 +36,15 @@ Alternatively, pass the key as `api_key` to `Config`.
 from census_loader import Config, pull_census
 
 cfg = Config(
-    "ma_counties.pkl", "./output",
+    "ma_counties.pkl",
+    "./output",
     year=2022,
     geo="county_in_state",
     state="Massachusetts",
     series=["TOTAL_POP", "MEDIAN_HH_INCOME", "MEDIAN_RENT"],
 )
 
-result = pull_census(cfg)   # dict of DataFrames keyed by friendly name
+result = pull_census(cfg)  # dict of DataFrames keyed by friendly name
 result["Median_Household_Income"]
 ```
 

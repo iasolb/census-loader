@@ -53,14 +53,14 @@ Census_Loader/
 
 ```python
 Config(
-    filename,       # Output filename (auto-corrects to .pkl)
-    output_path,    # Directory for output files
-    year=2022,      # ACS/PEP vintage year
-    geo=...,        # Geography level (see below)
-    state=...,      # State name or FIPS code
-    county=...,     # County FIPS (3-digit)
-    tract=...,      # Tract code
-    series=...,     # What to pull (see below)
+    filename,  # Output filename (auto-corrects to .pkl)
+    output_path,  # Directory for output files
+    year=2022,  # ACS/PEP vintage year
+    geo=...,  # Geography level (see below)
+    state=...,  # State name or FIPS code
+    county=...,  # County FIPS (3-digit)
+    tract=...,  # Tract code
+    series=...,  # What to pull (see below)
     batch_size=50,  # Max series per API batch
 )
 ```
@@ -71,12 +71,12 @@ The `series` parameter accepts any granularity: individual series,
 subcategories, categories, or a mix:
 
 ```python
-series=None                                         # everything (169 series)
-series="TOTAL_POP"                                  # one series
-series="INCOME"                                     # whole category (18 series)
-series="HOUSEHOLD_INCOME"                           # subcategory (9 series)
-series=["TOTAL_POP", "INCOME", "MEDIAN_RENT"]       # mix & match
-series=["POVERTY", "HOUSEHOLD_INCOME", "TOTAL_POP"] # category + subcategory + series
+series = None  # everything (169 series)
+series = "TOTAL_POP"  # one series
+series = "INCOME"  # whole category (18 series)
+series = "HOUSEHOLD_INCOME"  # subcategory (9 series)
+series = ["TOTAL_POP", "INCOME", "MEDIAN_RENT"]  # mix & match
+series = ["POVERTY", "HOUSEHOLD_INCOME", "TOTAL_POP"]  # category + subcategory + series
 ```
 
 Case-insensitive. Overlapping selections deduplicate automatically.
@@ -120,8 +120,9 @@ shared = set(frames[0].columns)
 for df in frames[1:]:
     shared &= set(df.columns)
 
-merge_keys = [c for c in shared
-              if all(not pd.api.types.is_numeric_dtype(df[c]) for df in frames)]
+merge_keys = [
+    c for c in shared if all(not pd.api.types.is_numeric_dtype(df[c]) for df in frames)
+]
 
 flat = reduce(
     lambda left, right: pd.merge(left, right, on=merge_keys, how="outer"),
@@ -134,17 +135,30 @@ flat = reduce(
 ```python
 # County-level dashboard data for one state
 cfg = Config(
-    "ma_dashboard.pkl", "./output",
-    year=2022, geo="county_in_state", state="Massachusetts",
-    series=["TOTAL_POP", "MEDIAN_HH_INCOME", "MEDIAN_RENT", "MEDIAN_HOME_VALUE",
-            "HOMEOWNERSHIP_RATE", "HH_INCOME_BRACKETS"],
+    "ma_dashboard.pkl",
+    "./output",
+    year=2022,
+    geo="county_in_state",
+    state="Massachusetts",
+    series=[
+        "TOTAL_POP",
+        "MEDIAN_HH_INCOME",
+        "MEDIAN_RENT",
+        "MEDIAN_HOME_VALUE",
+        "HOMEOWNERSHIP_RATE",
+        "HH_INCOME_BRACKETS",
+    ],
 )
 pull_census(cfg)
 
 # Tract-level deep dive
 cfg = Config(
-    "middlesex_tracts.pkl", "./output",
-    year=2022, geo="tract_in_county", state="Massachusetts", county="017",
+    "middlesex_tracts.pkl",
+    "./output",
+    year=2022,
+    geo="tract_in_county",
+    state="Massachusetts",
+    county="017",
     series=["TOTAL_POP", "MEDIAN_HH_INCOME", "POP_65_PLUS"],
 )
 pull_census(cfg)
@@ -155,8 +169,11 @@ pull_census(cfg)
 
 # School district comparison
 cfg = Config(
-    "ma_schools.pkl", "./output",
-    year=2022, geo="school_district_in_state", state="Massachusetts",
+    "ma_schools.pkl",
+    "./output",
+    year=2022,
+    geo="school_district_in_state",
+    state="Massachusetts",
     series=["TOTAL_POP", "MEDIAN_HH_INCOME", "HH_INCOME_BRACKETS"],
 )
 pull_census(cfg)

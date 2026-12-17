@@ -136,7 +136,7 @@ def test_available_says_so_when_a_name_is_unknown(capsys):
     available("NOT_A_CATEGORY")
     out = capsys.readouterr().out
     assert "not found" in out
-    assert "available()" in out          # tells you what to do next
+    assert "available()" in out  # tells you what to do next
 
 
 def test_search_matches_a_friendly_name_and_returns_keys(capsys):
@@ -191,7 +191,7 @@ def test_info_reports_a_series_with_its_lineage(capsys):
     info(key)
     out = capsys.readouterr().out
     assert key in out
-    assert ALL_SERIES[key][0] in out         # friendly name
+    assert ALL_SERIES[key][0] in out  # friendly name
     assert "Dataset" in out
 
 
@@ -205,7 +205,7 @@ def test_info_says_so_when_the_key_is_unknown(capsys):
     info("NOT_A_SERIES")
     out = capsys.readouterr().out
     assert "not found" in out
-    assert "search(" in out                 # tells you what to do next
+    assert "search(" in out  # tells you what to do next
 
 
 def test_geos_lists_the_templates(capsys):
@@ -243,7 +243,9 @@ def test_a_variable_list_passes_through_with_no_group():
 
 def test_a_single_variable_column_is_renamed_to_the_series_name():
     df = pd.DataFrame({"state": ["25"], "B01001_001E": ["100"]})
-    out = _clean_frame(df, "total_pop", ["B01001_001E"], None, dataset="acs/acs5", year=2022)
+    out = _clean_frame(
+        df, "total_pop", ["B01001_001E"], None, dataset="acs/acs5", year=2022
+    )
     assert "total_pop" in out.columns
     assert "B01001_001E" not in out.columns
 
@@ -264,7 +266,12 @@ def test_a_county_name_is_split_out_of_the_NAME_field():
 
 def test_a_place_name_is_split_out_of_the_NAME_field():
     df = pd.DataFrame(
-        {"NAME": ["Boston city, Massachusetts"], "state": ["25"], "place": ["07000"], "V": ["1"]}
+        {
+            "NAME": ["Boston city, Massachusetts"],
+            "state": ["25"],
+            "place": ["07000"],
+            "V": ["1"],
+        }
     )
     out = _clean_frame(df, "pop", ["V"], None, dataset="acs/acs5", year=2022)
     assert out["place_name"].iloc[0] == "Boston city"
