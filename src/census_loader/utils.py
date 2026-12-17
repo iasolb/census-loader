@@ -1,35 +1,22 @@
-from typing import Optional, Any
+import os
+import pickle
+import sys
+import time
+from functools import reduce
 from pathlib import Path
+
 import pandas as pd
 import requests
-from dotenv import load_dotenv
 from census import Census
-import os, sys, time
-from functools import reduce
-import pickle
+from dotenv import load_dotenv
+
 from .series import (
     ALL_SERIES,
-    PREDICATES,
-    POPULATION,
-    RACE_ETHNICITY,
-    NATIVITY_MIGRATION,
-    LANGUAGE,
-    EDUCATION,
-    HOUSEHOLDS,
-    INCOME,
-    POVERTY,
-    HEALTH_INSURANCE,
-    EMPLOYMENT,
-    HOUSING,
-    DISABILITY,
-    VETERANS,
-    PEP_POPULATION,
-    DECENNIAL,
-    DATA_PROFILES,
-    GEO,
-    STATE_FIPS,
-    FIPS_STATES,
     CATEGORIES,
+    FIPS_STATES,
+    GEO,
+    PREDICATES,
+    STATE_FIPS,
     SUBCATEGORIES,
 )
 
@@ -165,9 +152,9 @@ def available(category: str | None = None) -> None:
     Call with no args to see categories.
     Pass a category or subcategory name to see its series::
 
-        available()                     # list all categories
-        available("INCOME")             # series inside INCOME
-        available("HOUSEHOLD_INCOME")   # series inside a subcategory
+        available()  # list all categories
+        available("INCOME")  # series inside INCOME
+        available("HOUSEHOLD_INCOME")  # series inside a subcategory
     """
     if category is None:
         print("Categories  (pass one to available() to drill down)\n")
@@ -191,7 +178,7 @@ def available(category: str | None = None) -> None:
         return
 
     print(f"{label}  ({len(target)} series)\n")
-    for key, (name, dataset, variables) in target.items():
+    for key, (name, dataset, variables) in target.items():  # noqa: B007
         print(f"  {key:<30s}  {name}")
     print()
 
@@ -276,7 +263,7 @@ def info(series_key: str) -> None:
     print()
 
 
-def geos(quiet: Optional[bool] = False) -> None | dict[str, str]:
+def geos(quiet: bool | None = False) -> None | dict[str, str]:
     """Print available geography queries and their required parameters."""
     requires_remap = {
         "st": "state",
@@ -385,11 +372,11 @@ class Config:
     series : str, list[str], dict, or None
         What to pull.  Accepts any of::
 
-            series=None                                     # everything
-            series="TOTAL_POP"                              # one series
-            series="INCOME"                                 # whole category
-            series="HOUSEHOLD_INCOME"                       # subcategory
-            series=["TOTAL_POP", "INCOME", "MEDIAN_RENT"]   # mix & match
+            series = None  # everything
+            series = "TOTAL_POP"  # one series
+            series = "INCOME"  # whole category
+            series = "HOUSEHOLD_INCOME"  # subcategory
+            series = ["TOTAL_POP", "INCOME", "MEDIAN_RENT"]  # mix & match
 
         Use ``available()``, ``search()``, ``info()`` to explore options.
     batch_size : int
@@ -505,7 +492,7 @@ class Config:
             series_label = f'"{si}" ({len(self.SERIES)} series)'
         elif isinstance(si, (list, tuple)):
             preview = ", ".join(si[:4])
-            more = f" + {len(si)-4} more" if len(si) > 4 else ""
+            more = f" + {len(si) - 4} more" if len(si) > 4 else ""
             series_label = f"[{preview}{more}] ({len(self.SERIES)} series)"
         else:
             series_label = f"custom dict ({len(self.SERIES)} series)"
@@ -720,19 +707,19 @@ def _clean_frame(
     if "NAME" in df.columns:
         if "county" in df.columns:
             df.insert(
-                int(df.columns.get_loc("county")) + int(1),
+                int(df.columns.get_loc("county")) + 1,
                 "county_name",
                 df["NAME"].str.split(",").str[0].str.strip(),
             )
         elif "place" in df.columns:
             df.insert(
-                int(df.columns.get_loc("place")) + int(1),
+                int(df.columns.get_loc("place")) + 1,
                 "place_name",
                 df["NAME"].str.split(",").str[0].str.strip(),
             )
         elif "tract" in df.columns:
             df.insert(
-                int(df.columns.get_loc("tract")) + int(1),
+                int(df.columns.get_loc("tract")) + 1,
                 "tract_name",
                 df["NAME"].str.split(",").str[0].str.strip(),
             )
@@ -740,7 +727,7 @@ def _clean_frame(
 
     # ── 2. Add state name alongside FIPS code ───────────────────────────
     if "state" in df.columns:
-        state_idx = int(df.columns.get_loc("state")) + int(1)
+        state_idx = int(df.columns.get_loc("state")) + 1
         if "state_name" not in df.columns:
             df.insert(
                 state_idx,
@@ -825,7 +812,7 @@ def _clean_frame(
         for _key, _mapping in PREDICATES.items():
             if not _key.startswith(_prefix + "_"):
                 continue
-            _col = _key[len(_prefix) + 1:]
+            _col = _key[len(_prefix) + 1 :]
             if _col not in df.columns:
                 continue
             # The API sends these as strings; the map is keyed by int.

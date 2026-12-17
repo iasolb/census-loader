@@ -5,14 +5,13 @@ boundary itself is patched and the fake is asserted to have been used so a
 missed patch fails loudly instead of quietly reaching outward.
 """
 
-from pathlib import Path
 import pickle
 
 import pandas as pd
 import pytest
 
-from census_loader import ALL_SERIES
 import census_loader.utils as utils
+from census_loader import ALL_SERIES
 from census_loader.utils import Config, info, pickle_loader
 
 
@@ -33,7 +32,9 @@ def test_pickle_loader_returns_dataframe_payload_verbatim(tmp_path):
 
 
 @pytest.mark.parametrize("payload", [{}, []])
-def test_pickle_loader_returns_empty_frame_for_empty_or_non_dict_payload(tmp_path, payload):
+def test_pickle_loader_returns_empty_frame_for_empty_or_non_dict_payload(
+    tmp_path, payload
+):
     path = _write_pickle(tmp_path, payload)
 
     out = pickle_loader(path)
@@ -78,7 +79,9 @@ def test_pickle_loader_concatenates_when_only_shared_columns_are_numeric(tmp_pat
 
 
 def test_info_reports_group_series_as_full_table_group(capsys):
-    key = next(k for k, (_, _, variables) in ALL_SERIES.items() if isinstance(variables, str))
+    key = next(
+        k for k, (_, _, variables) in ALL_SERIES.items() if isinstance(variables, str)
+    )
 
     info(key)
 
@@ -99,7 +102,9 @@ def test_config_raises_for_missing_county_and_tract(tmp_path):
         Config("out.csv", tmp_path, geo="block_group_in_state", state="25")
 
 
-def test_config_warns_on_large_batch_size_and_formats_preview_geo_and_series(capsys, tmp_path):
+def test_config_warns_on_large_batch_size_and_formats_preview_geo_and_series(
+    capsys, tmp_path
+):
     series_keys = list(ALL_SERIES)[:5]
     config = Config(
         "out.csv",
@@ -156,10 +161,14 @@ def test_pull_wrapped_uses_name_plus_var_list_without_geo_when_for_is_absent():
             calls.append((fields, geo, year))
             return [{"NAME": "Massachusetts", "B01001_001E": "10"}]
 
-    out = utils._pull_wrapped(FakeClient(), ["B01001_001E"], None, {"in": "state:25"}, 2022)
+    out = utils._pull_wrapped(
+        FakeClient(), ["B01001_001E"], None, {"in": "state:25"}, 2022
+    )
 
     assert calls == [(("NAME", "B01001_001E"), {}, 2022)]
-    assert out.to_dict(orient="records") == [{"NAME": "Massachusetts", "B01001_001E": "10"}]
+    assert out.to_dict(orient="records") == [
+        {"NAME": "Massachusetts", "B01001_001E": "10"}
+    ]
 
 
 def test_pull_raw_formats_request_and_adds_year_for_timeseries(monkeypatch):
@@ -190,9 +199,16 @@ def test_pull_raw_formats_request_and_adds_year_for_timeseries(monkeypatch):
     assert len(request_calls) == 1
     url, params, timeout = request_calls[0]
     assert "timeseries/healthins/sahie" in url
-    assert params == {"get": "NAME,PCTUI", "key": "test-key", "for": "state:*", "YEAR": "2023"}
+    assert params == {
+        "get": "NAME,PCTUI",
+        "key": "test-key",
+        "for": "state:*",
+        "YEAR": "2023",
+    }
     assert timeout == 120
-    assert out.to_dict(orient="records") == [{"NAME": "Massachusetts", "PCTUI": "5.1", "state": "25"}]
+    assert out.to_dict(orient="records") == [
+        {"NAME": "Massachusetts", "PCTUI": "5.1", "state": "25"}
+    ]
 
 
 def test_pull_raw_returns_empty_frame_when_api_rows_are_missing(monkeypatch):
@@ -328,13 +344,17 @@ def test_clean_frame_disambiguates_colliding_multi_var_labels(monkeypatch):
 
     df = pd.DataFrame({"state": ["25"], "V1": ["1"], "V2": ["2"]})
 
-    out = utils._clean_frame(df, "series", ["V1", "V2"], None, dataset="acs5", year=2022)
+    out = utils._clean_frame(
+        df, "series", ["V1", "V2"], None, dataset="acs5", year=2022
+    )
 
     assert "series__Repeated" in out.columns
     assert "series__Repeated (V2)" in out.columns
 
 
-def test_load_census_bureau_handles_census_client_init_failure(monkeypatch, capsys, tmp_path):
+def test_load_census_bureau_handles_census_client_init_failure(
+    monkeypatch, capsys, tmp_path
+):
     monkeypatch.setattr(utils, "load_dotenv", lambda: None)
 
     constructed = []
@@ -345,17 +365,23 @@ def test_load_census_bureau_handles_census_client_init_failure(monkeypatch, caps
         raise RuntimeError("bad constructor")
 
     monkeypatch.setattr(utils, "Census", fake_census)
-    monkeypatch.setattr(utils.time, "sleep", lambda seconds: sleep_calls.append(seconds))
+    monkeypatch.setattr(
+        utils.time, "sleep", lambda seconds: sleep_calls.append(seconds)
+    )
 
     config = Config("out.csv", tmp_path, series="TOTAL_POP", api_key="test-key")
 
     assert utils._load_census_bureau(config) is None
     assert constructed == ["test-key"]
     assert sleep_calls == []
-    assert "Error initializing Census client: bad constructor" in capsys.readouterr().out
+    assert (
+        "Error initializing Census client: bad constructor" in capsys.readouterr().out
+    )
 
 
-def test_load_census_bureau_continues_past_unknown_dataset(monkeypatch, capsys, tmp_path):
+def test_load_census_bureau_continues_past_unknown_dataset(
+    monkeypatch, capsys, tmp_path
+):
     monkeypatch.setattr(utils, "load_dotenv", lambda: None)
 
     constructed = []
@@ -369,13 +395,17 @@ def test_load_census_bureau_continues_past_unknown_dataset(monkeypatch, capsys, 
 
     def fake_wrapped(client_attr, var_list, group_name, geo, year):
         wrapped_calls.append((client_attr, var_list, group_name, geo, year))
-        return pd.DataFrame({"NAME": ["Massachusetts"], "B01001_001E": ["10"], "state": ["25"]})
+        return pd.DataFrame(
+            {"NAME": ["Massachusetts"], "B01001_001E": ["10"], "state": ["25"]}
+        )
 
     monkeypatch.setattr(utils, "Census", FakeCensus)
     monkeypatch.setattr(utils, "_pull_wrapped", fake_wrapped)
     monkeypatch.setattr(utils, "_fetch_group_labels", lambda *a: {})
     monkeypatch.setattr(utils, "_fetch_var_labels", lambda *a: {})
-    monkeypatch.setattr(utils.time, "sleep", lambda seconds: sleep_calls.append(seconds))
+    monkeypatch.setattr(
+        utils.time, "sleep", lambda seconds: sleep_calls.append(seconds)
+    )
 
     config = Config(
         "out.csv",

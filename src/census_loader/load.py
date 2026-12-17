@@ -1,7 +1,8 @@
 import pickle
+
 import pandas as pd
+
 from .utils import Config, _load_census_bureau, _say
-from .series import ALL_SERIES, CATEGORIES, SUBCATEGORIES
 
 # PUBLIC API
 

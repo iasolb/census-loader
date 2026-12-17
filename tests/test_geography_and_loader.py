@@ -92,11 +92,21 @@ def test_network_paths_are_stubbed(monkeypatch):
         "GROUP": ("Group", "acs5", "group(B01003)"),
         "RAW": ("Raw", "pep", ("X", "Z")),
     }
-    config = Config("out.csv", Path("."), geo={"for": "place:*"}, series=series, api_key="test-key")
+    config = Config(
+        "out.csv", Path("."), geo={"for": "place:*"}, series=series, api_key="test-key"
+    )
     result = utils._load_census_bureau(config)
 
     assert set(result) == {"Group", "Raw"}
-    assert calls["wrapped"] == [(FakeCensus.__dict__.get("acs5"), [], "B01003", {"for": "place:*"}, 2022)]
-    assert calls["raw"][0][1:] == (["X", "Z"], None, {"for": "place:*"}, 2022, "test-key")
+    assert calls["wrapped"] == [
+        (FakeCensus.__dict__.get("acs5"), [], "B01003", {"for": "place:*"}, 2022)
+    ]
+    assert calls["raw"][0][1:] == (
+        ["X", "Z"],
+        None,
+        {"for": "place:*"},
+        2022,
+        "test-key",
+    )
     assert calls["groups"] == [("B01003", "acs5", 2022)]
     assert calls["vars"] == [(["X", "Z"], "pep", 2022)]
